@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chatbot UI</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #111827;
+        --accent: #38bdf8;
+        --user: #22c55e;
+        --bot: #e2e8f0;
+        --muted: #94a3b8;
+      }
+      body {
+        margin: 0;
+        font-family: "Trebuchet MS", Verdana, sans-serif;
+        background: radial-gradient(circle at top, #1f2937, #0b1020);
+        color: var(--bot);
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 24px;
+        background: var(--panel);
+        border-radius: 16px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      }
+      h1 {
+        margin: 0 0 12px 0;
+        font-size: 28px;
+        letter-spacing: 0.5px;
+      }
+      .hint {
+        color: var(--muted);
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+      #chat {
+        min-height: 320px;
+        max-height: 420px;
+        overflow-y: auto;
+        background: #0b1220;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid #1f2a44;
+      }
+      .msg {
+        margin-bottom: 14px;
+        line-height: 1.4;
+      }
+      .msg .label {
+        font-weight: 700;
+        margin-right: 6px;
+      }
+      .user .label {
+        color: var(--user);
+      }
+      .bot .label {
+        color: var(--accent);
+      }
+      .input-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      input {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid #24324f;
+        background: #0b1220;
+        color: var(--bot);
+        font-size: 16px;
+      }
+      button {
+        padding: 10px 16px;
+        border: none;
+        background: var(--accent);
+        color: #0b1020;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(1.05);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Chatbot</h1>
+      <div class="hint">Try: Gimme image · Tell me about Python · weather in Pori · help</div>
+      <div id="chat"></div>
+      <div class="input-row">
+        <input id="message" type="text" placeholder="Type your message..." />
+        <button id="send">Send</button>
+      </div>
+    </div>
+
+    <script>
+      const chatEl = document.getElementById("chat");
+      const inputEl = document.getElementById("message");
+      const sendBtn = document.getElementById("send");
+
+      function appendMessage(role, html) {
+        const wrapper = document.createElement("div");
+        wrapper.className = `msg ${role}`;
+        wrapper.innerHTML = `<span class="label">${role === "user" ? "You" : "Bot"}:</span> ${html}`;
+        chatEl.appendChild(wrapper);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      async function fetchJson(url) {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error("Request failed");
+        }
+        return response.json();
+      }
+
+      async function loadFirstMessage() {
+        try {
+          const data = await fetchJson("/server/get_first_message");
+          appendMessage("bot", data.message);
+        } catch (err) {
+          appendMessage("bot", "Failed to load initial message.");
+        }
+      }
+
+      async function sendMessage() {
+        const text = inputEl.value.trim();
+        if (!text) return;
+        appendMessage("user", text);
+        inputEl.value = "";
+        try {
+          const data = await fetchJson(`/server/send_message?message=${encodeURIComponent(text)}`);
+          appendMessage("bot", data.message);
+        } catch (err) {
+          appendMessage("bot", "Oops, something went wrong.");
+        }
+      }
+
+      sendBtn.addEventListener("click", sendMessage);
+      inputEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      });
+
+      loadFirstMessage();
+      inputEl.focus();
+    </script>
+  </body>
+</html>
