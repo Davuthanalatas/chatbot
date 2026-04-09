@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.urls import include, path
 from django.http import HttpResponse
+from backend import views
 
 
 def response(request, slug=None):
@@ -23,6 +24,7 @@ def response(request, slug=None):
 
 
 urlpatterns = [
-    path("", response),
+    path("", views.chat_ui, name="chat_home"),
+    path("welcome", response, name="welcome"),
     path("server/", include("chatbot.urls")),
 ]
